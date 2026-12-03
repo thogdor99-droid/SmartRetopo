@@ -9,6 +9,7 @@ from mathutils import Vector
 from ..core import build, patch, raycast, relax
 from ..ui import overlay
 from ..props import surface_target
+from .grid_drag import GridDrag
 
 
 _active = {}
@@ -83,6 +84,7 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
         self.weld, self.pinned = {}, set()
         self.message = ""
         self.drag = None
+        self.grid_drag = GridDrag()
         self.pending = None
         self.dirty = True
         self.preferences = self.snapshot()
@@ -330,6 +332,18 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
         self.overlay.rebuild(self)
         self.area.tag_redraw()
 
+    def resize_grid(self, axis, steps):
+        if not steps:
+            return
+        if axis == 'COLUMNS':
+            value = min(96, max(1, self.u + steps))
+            self.dirty |= value != self.u
+            self.u = value
+        else:
+            value = min(96, max(1, self.v + steps))
+            self.dirty |= value != self.v
+            self.v = value
+
     def modal(self, context, event):
         key = event.type
         if self.timer is None:
@@ -350,9 +364,6 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
                     or self.preferences != self.snapshot()):
                 self.update_preview()
             return {'PASS_THROUGH'}
-        if key in {'MIDDLEMOUSE','WHEELUPMOUSE','WHEELDOWNMOUSE','TRACKPADPAN','TRACKPADZOOM',
-                   'MOUSEROTATE','MOUSESMARTZOOM','NDOF_MOTION'}:
-            return {'RUNNING_MODAL'} if self.drag == 'STROKE' else {'PASS_THROUGH'}
         mouse = Vector((event.mouse_x-self.region.x, event.mouse_y-self.region.y))
         inside = (context.area == self.area and 0 <= mouse.x < self.region.width
                   and 0 <= mouse.y < self.region.height
@@ -361,6 +372,14 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
                               and r.x <= event.mouse_x < r.x+r.width
                               and r.y <= event.mouse_y < r.y+r.height
                               for r in self.area.regions))
+        resize = self.grid_drag.handle(event, can_start=inside and self.drag is None)
+        if resize is not None:
+            axis, steps = resize
+            self.resize_grid(axis, steps)
+            return {'RUNNING_MODAL'}
+        if key in {'MIDDLEMOUSE','WHEELUPMOUSE','WHEELDOWNMOUSE','TRACKPADPAN','TRACKPADZOOM',
+                   'MOUSEROTATE','MOUSESMARTZOOM','NDOF_MOTION'}:
+            return {'RUNNING_MODAL'} if self.drag == 'STROKE' else {'PASS_THROUGH'}
         if self.drag == 'STROKE':
             if key == 'LEFTMOUSE' and event.value == 'RELEASE':
                 self.finish_stroke(mouse, inside)
@@ -409,11 +428,9 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
                 self.message = ""
                 self.dirty = True
             elif key in {'MINUS','EQUAL','NUMPAD_MINUS','NUMPAD_PLUS'}:
-                self.u = min(96, max(1, self.u + (1 if key in {'EQUAL','NUMPAD_PLUS'} else -1)))
-                self.dirty = True
+                self.resize_grid('COLUMNS', 1 if key in {'EQUAL','NUMPAD_PLUS'} else -1)
             elif key in {'LEFT_BRACKET','RIGHT_BRACKET'}:
-                self.v = min(96, max(1, self.v + (1 if key == 'RIGHT_BRACKET' else -1)))
-                self.dirty = True
+                self.resize_grid('ROWS', 1 if key == 'RIGHT_BRACKET' else -1)
             else:
                 return {'RUNNING_MODAL'}
         elif not inside:

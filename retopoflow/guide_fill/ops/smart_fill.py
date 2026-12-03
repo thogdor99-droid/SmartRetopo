@@ -3,13 +3,13 @@ import time
 import blf
 import bmesh
 import bpy
-import gpu
 from bpy.app.handlers import persistent
-from gpu_extras.batch import batch_for_shader
 
 from ..core.fill import apply_patch, boundary, choose_grid, concave_patch, normal, patch, stepped_grid, valid
 from ..core.raycast import get_surface
 from ..props import surface_target
+from ..ui.overlay import Overlay
+from .grid_drag import GridDrag
 
 
 MODES = ('GRID', 'INSET', 'FAN')
@@ -71,7 +71,8 @@ class SMARTRETOPO_OT_smart_fill(bpy.types.Operator):
         if settings.fill_project and target:
             self.surface = get_surface(context, target)
         self.dirty = True
-        self.batches = []
+        self.overlay = None
+        self.grid_drag = GridDrag()
         self.error = self.note = ""
 
     def project(self, co):
@@ -103,7 +104,6 @@ class SMARTRETOPO_OT_smart_fill(bpy.types.Operator):
 
     def rebuild(self, draw):
         self.error = self.note = ""
-        self.batches = []
         self.dirty = False
         self.last = time.monotonic()
         kind = MODES[self.mode]
@@ -149,11 +149,10 @@ class SMARTRETOPO_OT_smart_fill(bpy.types.Operator):
             self.build_batches()
 
     def build_batches(self):
-        shader = gpu.shader.from_builtin('UNIFORM_COLOR')
-        def add(primitive, coords, color, indices=None):
-            if coords:
-                batch = batch_for_shader(shader, primitive, {"pos": coords}, indices=indices)
-                self.batches.append((batch, color, primitive))
+        if self.overlay is None:
+            self.overlay = Overlay()
+        self.overlay.batches.clear()
+        add = self.overlay.add
         border = [self.matrix @ p for p in self.border]
         if not self.error:
             coords = [self.matrix @ p for p in self.points]
@@ -163,42 +162,27 @@ class SMARTRETOPO_OT_smart_fill(bpy.types.Operator):
                 tris.extend(((a,b,c),(a,c,d)))
                 edges.update(tuple(sorted(pair)) for pair in ((a,b),(b,c),(c,d),(d,a)))
             add('TRIS', coords, (0.95,0.65,0.12,0.18), tris)
-            add('LINES', coords, (1,0.8,0.18,1), list(edges))
+            add('LINES', coords, (1,0.8,0.18,1), sorted(edges), size=2)
             valence = [0]*len(coords)
             for a,b in edges:
                 valence[a] += 1
                 valence[b] += 1
-        add('LINE_STRIP', border + border[:1], (0.1,1,0.42,1))
-        add('POINTS', border, (0.1,1,0.42,1))
+        add('LINE_STRIP', border + border[:1], (0.1,1,0.42,1), size=2)
+        add('POINTS', border, (0.1,1,0.42,1), size=6)
         if not self.error:
             for i, degree in enumerate(self.boundary_valence):
                 valence[i] += degree - 2
             add('POINTS', [coords[i] for i, degree in enumerate(valence)
-                           if degree != 4], (1,0.22,0.65,1))
+                           if degree != 4], (1,0.22,0.65,1), size=6)
         if self.split is not None:
             i = self.split
             add('LINE_STRIP', [border[i],border[i+1],border[(i+2)%len(border)]],
-                (1,0.32,0.05,1))
-            add('POINTS', [border[i+1]], (1,0.32,0.05,1))
-        self.shader = shader
+                (1,0.32,0.05,1), size=2)
+            add('POINTS', [border[i+1]], (1,0.32,0.05,1), size=6)
 
     def draw_mesh(self):
-        if bpy.context.area != self.area or bpy.context.region != self.region:
-            return
-        blend = gpu.state.blend_get()
-        depth = gpu.state.depth_test_get()
-        gpu.state.blend_set('ALPHA')
-        gpu.state.depth_test_set('LESS_EQUAL')
-        try:
-            gpu.state.point_size_set(6)
-            for batch, color, primitive in self.batches:
-                self.shader.bind()
-                self.shader.uniform_float("color", color)
-                batch.draw(self.shader)
-        finally:
-            gpu.state.point_size_set(1)
-            gpu.state.depth_test_set(depth)
-            gpu.state.blend_set(blend)
+        if bpy.context.area == self.area and bpy.context.region == self.region:
+            self.overlay.draw()
 
     def draw_text(self):
         if bpy.context.area != self.area or bpy.context.region != self.region:
@@ -207,6 +191,7 @@ class SMARTRETOPO_OT_smart_fill(bpy.types.Operator):
         lines = [f"Smart Fill   {NAMES[self.mode]}   |   {self.width} columns × "
                  f"{len(self.border)//2-self.width} rows   |   "
                  f"{'Smooth' if self.smooth else 'Simple'}   Relax {self.strength:.1f}",
+                 "Shift + Middle Drag: Columns    Shift + Alt + Middle Drag: Rows",
                  "← → Layout    ↑ ↓ Columns    R / Shift R Rotate    S Simple/Smooth",
                  f"[ ] Relax{offset_keys}    Enter Apply    Esc Cancel"]
         if self.is_stepped:
@@ -275,8 +260,7 @@ class SMARTRETOPO_OT_smart_fill(bpy.types.Operator):
             self.wm.event_timer_remove(self.timer)
             self.timer = None
         self.handlers.clear()
-        self.batches.clear()
-        self.shader = None
+        self.overlay = None
         try:
             self.area.tag_redraw()
         except ReferenceError:
@@ -284,6 +268,21 @@ class SMARTRETOPO_OT_smart_fill(bpy.types.Operator):
 
     def cancel(self, context):
         self.cleanup()
+
+    def resize_grid(self, axis, steps):
+        if not steps:
+            return
+        width = self.width + (steps if axis == 'COLUMNS' else -steps)
+        width = min(len(self.border)//2-1, max(1, width))
+        if width == self.width and self.manual_grid:
+            return
+        self.manual_grid = True
+        self.width = width
+        self.start, _ = choose_grid(self.border, self.width)
+        if MODES[self.mode] == 'FAN':
+            self.mode = MODES.index('GRID')
+        self.dirty = True
+        self.area.tag_redraw()
 
     def modal(self, context, event):
         if _active.get(self.window_id) is not self:
@@ -295,6 +294,10 @@ class SMARTRETOPO_OT_smart_fill(bpy.types.Operator):
         if key == 'TIMER' and self.dirty and time.monotonic()-self.last >= 0.08:
             self.rebuild(True)
             self.area.tag_redraw()
+        resize = self.grid_drag.handle(event, can_start=context.area == self.area)
+        if resize is not None:
+            self.resize_grid(*resize)
+            return {'RUNNING_MODAL'}
         if key in {'MIDDLEMOUSE','WHEELUPMOUSE','WHEELDOWNMOUSE','TRACKPADPAN','TRACKPADZOOM'}:
             return {'PASS_THROUGH'}
         if event.value != 'PRESS':
@@ -320,10 +323,8 @@ class SMARTRETOPO_OT_smart_fill(bpy.types.Operator):
         elif key in {'LEFT_ARROW','RIGHT_ARROW'}:
             self.mode = (self.mode + (1 if key == 'RIGHT_ARROW' else -1))%3
         elif key in {'UP_ARROW','DOWN_ARROW'}:
-            self.manual_grid = True
-            self.width = min(len(self.border)//2-1, max(1,
-                self.width + (1 if key == 'UP_ARROW' else -1)))
-            self.start, _ = choose_grid(self.border, self.width)
+            self.resize_grid('COLUMNS', 1 if key == 'UP_ARROW' else -1)
+            return {'RUNNING_MODAL'}
         elif key == 'R':
             self.rotation += -1 if event.shift else 1
         elif key == 'S':

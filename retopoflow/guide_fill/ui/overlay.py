@@ -64,7 +64,8 @@ def hud(op):
             status = "Hold Left Mouse and draw a closed outline with four turns"
     title = "Freehand Outline" if op.freehand else "Draw Guides"
     lines = [f"{title}   {op.u} × {op.v}", status,
-             "− / + Columns    [ / ] Rows    Enter Confirm    Esc Cancel"]
+             "Shift + Middle Drag: Columns    Shift + Alt + Middle Drag: Rows",
+             "Enter Confirm    Esc Cancel"]
     if op.message:
         lines.append(op.message)
     for i, line in enumerate(reversed(lines)):
