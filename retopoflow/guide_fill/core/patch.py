@@ -67,7 +67,7 @@ def validate_outline(loop):
 def stroke_corners(outline):
     """Find four ordered corner samples using turns at a fixed screen-space scale."""
     if len(outline) < 12:
-        raise ValueError("Draw a larger outline with four clear turns")
+        raise ValueError("Draw a larger closed outline")
     size = 128
     loop = resample(outline + [outline[0]], size)[:-1]
     validate_outline(loop)
@@ -94,7 +94,7 @@ def stroke_corners(outline):
         nearest = j + (distance-lengths[j] > lengths[j+1]-distance)
         indices.append(nearest % len(outline))
     if len(set(indices)) != 4:
-        raise ValueError("Draw a larger outline with four clear turns")
+        raise ValueError("Draw a larger closed outline")
     return sorted(indices)
 
 

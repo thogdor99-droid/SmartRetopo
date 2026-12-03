@@ -44,8 +44,8 @@ def draw_edit_tools(context, layout, has_target):
     surface.separator(factor=0.5)
     patches = surface.row(align=True)
     patches.scale_y = 1.2
-    patches.operator('mesh.smartretopo_guides_draw_guides', text="Easy Patch",
-                     icon_value=Icon.load('easy_patch')).boundary_strokes = True
+    patches.operator('mesh.smartretopo_guides_draw_guides', text="Island Path",
+                     icon_value=Icon.load('island_path')).island_path = True
     patches.operator('mesh.smartretopo_guides_smart_fill', text="Smart Fill", icon_value=Icon.load('smart_fill'))
     settings = context.scene.smartretopo_guides
     if has_target:

@@ -6,7 +6,7 @@ from bpy.props import BoolProperty
 from bpy_extras.view3d_utils import location_3d_to_region_2d, region_2d_to_location_3d
 from mathutils import Vector
 
-from ..core import build, patch, raycast, relax
+from ..core import build, outline, patch, raycast, relax
 from ..ui import overlay
 from ..props import surface_target
 from .grid_drag import GridDrag
@@ -38,14 +38,14 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
     bl_options = {'UNDO', 'BLOCKING'}
 
     freehand: BoolProperty(default=False, options={'HIDDEN', 'SKIP_SAVE'})
-    boundary_strokes: BoolProperty(default=False, options={'HIDDEN', 'SKIP_SAVE'})
+    island_path: BoolProperty(default=False, options={'HIDDEN', 'SKIP_SAVE'})
 
     @classmethod
     def description(cls, context, properties):
-        if properties.boundary_strokes:
-            return "Draw four connected boundary strokes and preview a quad patch"
+        if properties.island_path:
+            return "Draw four connected boundary strokes to create a quad island"
         if properties.freehand:
-            return "Draw a continuous four-corner outline for a quad patch"
+            return "Draw a closed outline to preview a quad patch"
         return cls.bl_description
 
     @classmethod
@@ -89,6 +89,7 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
         self.stroke_error = ""
         self.stroke_dirty = False
         self.points, self.faces, self.samples = [], [], []
+        self.adaptive = False
         self.u, self.v = self.settings.columns, self.settings.rows
         self.weld, self.pinned = {}, set()
         self.message = ""
@@ -284,7 +285,7 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
         try:
             if self.stroke_error or not inside:
                 raise ValueError(self.stroke_error or "Finish the stroke inside the viewport")
-            if self.boundary_strokes:
+            if self.island_path:
                 self.accept_boundary()
                 return
             if len(self.stroke) < 2 or (self.stroke[-1][0]-self.stroke[0][0]).length > 20:
@@ -352,6 +353,66 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
         self.relax_pinned = self.pinned | self.seam
         if not self.settings.relax_border:
             self.relax_pinned.update(i for ring in rings for i in ring)
+        return rings, sides
+
+    def adaptive_border(self, rings, sides):
+        border, sources = [], {}
+        for guide, ring, side in zip(self.guides, rings, sides):
+            keep = all(i in self.weld for i in ring) or all(i in self.seam for i in ring)
+            coords = [location_3d_to_region_2d(self.region, self.view, p)
+                      for p in (side if keep else guide)]
+            if any(p is None for p in coords):
+                raise ValueError("Keep the entire outline visible in the viewport")
+            if keep:
+                sources.update({len(border) + j: (i, p)
+                                for j, (i, p) in enumerate(zip(ring[:-1], side[:-1]))})
+            else:
+                sources[len(border)] = ring[0], side[0]
+                coords = outline.sample_side(coords, len(ring) - 1)
+            border.extend(coords[:-1])
+        if len(border) % 2:
+            # Only resampled sides can make the boundary odd. Leave existing edges intact.
+            i = max((i for i in range(len(border)) if i not in sources or
+                     (i + 1) % len(border) not in sources),
+                    key=lambda i: (border[i] - border[(i + 1) % len(border)]).length_squared)
+            border.insert(i + 1, border[i].lerp(border[(i + 1) % len(border)], 0.5))
+            sources = {j + (j > i): value for j, value in sources.items()}
+        return border, sources
+
+    def adaptive_preview(self, rings, sides):
+        border, sources = self.adaptive_border(rings, sides)
+        weld, anchors, seam = self.weld, self.anchors, self.seam
+        depth = self.corners[0].position
+        for refine in (True, False):
+            try:
+                coords, self.quads, mapping = outline.quadrangulate(border, self.u, self.v, refine=refine)
+                fixed = {mapping[i]: (j, p) for i, (j, p) in sources.items()}
+                self.samples = []
+                for i, xy in enumerate(coords):
+                    if i in fixed:
+                        sample = self.surface.nearest(fixed[i][1])
+                    else:
+                        sample = self.surface.mouse_hit(self.region, self.view, xy)
+                        if sample is None:
+                            p = region_2d_to_location_3d(self.region, self.view, xy, depth)
+                            sample = self.surface.nearest(p)
+                    self.samples.append(sample)
+                self.weld = {i: weld[j] for i, (j, _) in fixed.items() if j in weld}
+                self.anchors = {i: anchors[j] for i, (j, _) in fixed.items() if j in anchors}
+                self.seam = {i for i, (j, _) in fixed.items() if j in seam}
+                if self.seam:
+                    axis = 'XYZ'.index(self.settings.symmetry)
+                    for i in self.seam:
+                        self.samples[i] = patch.plane_sample(self.surface, self.samples[i][0], axis)
+                self.relax_pinned = set(fixed) | self.seam
+                if not self.settings.relax_border:
+                    self.relax_pinned.update(mapping.values())
+                self.refresh_geometry()
+                self.adaptive = True
+                return
+            except ValueError:
+                if not refine:
+                    raise
 
     def refresh_geometry(self):
         points = [pos + normal*self.settings.surface_offset for pos, normal in self.samples]
@@ -382,18 +443,28 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
         if self.dirty or old[:5] != self.preferences[:5]:
             self.dirty = False
             self.points, self.faces = [], []
+            self.adaptive = False
             if len(self.guides) == 4:
                 self.message = ""
                 try:
-                    self.make_grid()
-                    self.refresh_geometry()
+                    rings, sides = self.make_grid()
+                    try:
+                        self.refresh_geometry()
+                    except ValueError:
+                        if not self.freehand or self.island_path:
+                            raise
+                        self.adaptive_preview(rings, sides)
                 except ValueError as exc:
                     self.message = str(exc)
         if relax_pending and self.faces:
             previous = self.samples
             try:
-                self.samples = relax.relax(self.surface, previous, self.u, self.v,
-                                           self.settings.relax_strength, self.relax_pinned)
+                if self.adaptive:
+                    self.samples = relax.relax_quads(self.surface, previous, self.quads,
+                                                     self.settings.relax_strength, self.relax_pinned)
+                else:
+                    self.samples = relax.relax(self.surface, previous, self.u, self.v,
+                                               self.settings.relax_strength, self.relax_pinned)
                 self.refresh_geometry()
                 self.message = ""
             except ValueError:
@@ -463,7 +534,7 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
         elif key == 'MOUSEMOVE' and self.drag is not None and inside:
             self.pending = self.drag, mouse
         elif key == 'LEFTMOUSE' and event.value == 'PRESS' and inside:
-            if self.boundary_strokes and len(self.guides) < 4:
+            if self.island_path and len(self.guides) < 4:
                 self.start_boundary(mouse)
             elif event.shift and self.faces:
                 self.drag = 'RELAX'
@@ -471,7 +542,7 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
                 self.drag = self.pick(mouse, ((i, c.position) for i,c in enumerate(self.corners)),
                                       self.settings.grab_radius)
                 if self.drag is None:
-                    if self.freehand and not self.boundary_strokes:
+                    if self.freehand and not self.island_path:
                         self.start_stroke(mouse)
                     elif len(self.corners) < 4:
                         self.place(mouse, len(self.corners))
@@ -489,9 +560,9 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
                     self.settings.columns, self.settings.rows = self.u, self.v
                     self.cleanup()
                     return {'FINISHED'}
-            elif key in {'RIGHTMOUSE', 'BACK_SPACE'} and self.boundary_strokes:
+            elif key in {'RIGHTMOUSE', 'BACK_SPACE'} and self.island_path:
                 self.undo_boundary()
-            elif key == 'R' and (self.freehand or self.boundary_strokes):
+            elif key == 'R' and (self.freehand or self.island_path):
                 self.corners.clear()
                 self.guides.clear()
                 self.drawn_guides.clear()

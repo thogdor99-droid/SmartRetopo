@@ -56,8 +56,8 @@ def hud(op):
     status = (f"Click corner {count+1} of 4" if count < 4 else
               "Drag a corner   Shift + drag relaxes the grid")
     title = "Draw Guides"
-    if op.boundary_strokes:
-        title = "Easy Patch"
+    if op.island_path:
+        title = "Island Path"
         sides = len(op.guides)
         if op.drag == 'STROKE':
             status = op.stroke_error or ("Return to the first corner" if sides == 3 else "Release to finish this side")
@@ -70,11 +70,14 @@ def hud(op):
         elif count == 4:
             status += "   R Redraw"
         else:
-            status = "Hold Left Mouse and draw a closed outline with four turns"
-    lines = [f"{title}   {op.u} × {op.v}", status,
+            status = "Hold Left Mouse and draw a closed outline"
+    density = f"{op.u} × {op.v}"
+    if op.adaptive:
+        density += "   Adaptive Quads"
+    lines = [f"{title}   {density}", status,
              "Shift + Middle Drag: Columns    Shift + Alt + Middle Drag: Rows",
              "Enter Confirm    Esc Cancel"]
-    if op.boundary_strokes:
+    if op.island_path:
         lines.append("Right Click: Undo Side    R: Reset")
     if op.message:
         lines.append(op.message)
