@@ -16,10 +16,10 @@ class Overlay:
     def rebuild(self, op):
         self.batches.clear()
         if op.faces:
-            tint = tuple(op.settings.color)
+            tint = (0.15, 0.78, 1.0)
             tris = [tri for a,b,c,d in op.faces for tri in ((a,b,c),(a,c,d))]
             edges = {tuple(sorted(pair)) for f in op.faces for pair in zip(f, f[1:]+f[:1])}
-            self.add('TRIS', op.points, (*tint, op.settings.opacity), tris)
+            self.add('TRIS', op.points, (*tint, 0.22), tris)
             self.add('LINES', op.points, (*tint, 1), list(edges))
         for side in op.guides:
             self.add('LINE_STRIP', side, (0.22, 1, 0.55, 1), size=2)

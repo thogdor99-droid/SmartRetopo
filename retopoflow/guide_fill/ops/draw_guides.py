@@ -99,8 +99,7 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
 
     def snapshot(self):
         s = self.settings
-        return (s.columns, s.rows, s.surface_offset, s.symmetry, s.relax_border,
-                s.opacity, tuple(s.color))
+        return (s.columns, s.rows, s.surface_offset, s.symmetry, s.relax_border)
 
     def cleanup(self):
         for handle in self.handlers:

@@ -1,6 +1,5 @@
 import bpy
-from bpy.props import (BoolProperty, EnumProperty, FloatProperty, FloatVectorProperty,
-                       IntProperty, PointerProperty)
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty
 
 
 class SMARTRETOPO_Settings(bpy.types.PropertyGroup):
@@ -19,9 +18,6 @@ class SMARTRETOPO_Settings(bpy.types.PropertyGroup):
     border_snap: IntProperty(name="Border Snap", default=16, min=0, max=100, subtype='PIXEL')
     relax_strength: FloatProperty(name="Relax Strength", default=0.5, min=0, max=1, subtype='FACTOR')
     relax_border: BoolProperty(name="Relax Border", default=False)
-    opacity: FloatProperty(name="Face Opacity", default=0.22, min=0, max=1, subtype='FACTOR')
-    color: FloatVectorProperty(name="Preview Color", subtype='COLOR', size=3, min=0, max=1,
-                               default=(0.15, 0.78, 1.0))
 
 
 def target_field(scene):

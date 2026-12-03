@@ -61,7 +61,7 @@ else:
         from .retopoflow.rfpanels import smart_sidebar
         RFCore.register()
         guide_fill.register()
-        smart_sidebar.register(RF_Prefs.get_prefs(bpy.context), bpy.context)
+        smart_sidebar.apply_category(RF_Prefs.get_prefs(bpy.context), bpy.context)
     def unregister():
         try:
             print('Unregistering SmartRetopo...')

@@ -15,39 +15,47 @@ TOOL_GROUPS = (
 TOOLS = {'retopoflow.' + name: (name, label) for _, tools in TOOL_GROUPS for name, label in tools}
 
 
-class SMARTRETOPO_MT_tools(bpy.types.Menu):
-    bl_label = "Retopology Tool"
-
-    def draw(self, context):
-        layout = self.layout
-        tool = context.workspace.tools.from_space_view3d_mode('EDIT_MESH')
-        layout.operator_context = 'INVOKE_REGION_WIN'
-        for index, (title, tools) in enumerate(TOOL_GROUPS):
-            if index:
-                layout.separator()
-            layout.label(text=title)
-            for name, label in tools:
-                tool_id = 'retopoflow.' + name
-                if tool and tool.idname == tool_id:
-                    layout.operator('wm.tool_set_by_id', text=label, icon='CHECKMARK').name = tool_id
-                else:
-                    layout.operator('wm.tool_set_by_id', text=label, icon_value=Icon.load(name)).name = tool_id
-
-
-def draw_tool_selector(context, layout):
+def draw_edit_tools(context, layout, has_target):
     from ..rfcore import RFTools
 
     tool = context.workspace.tools.from_space_view3d_mode('EDIT_MESH')
-    if not tool or tool.idname not in TOOLS:
-        layout.menu('SMARTRETOPO_MT_tools', text="Choose Retopology Tool", icon='TOOL_SETTINGS')
-        return
+    active_tool_id = tool.idname if tool else None
+    for title, tools in TOOL_GROUPS:
+        group = layout.box()
+        group.label(text=title)
+        row = group.row(align=True)
+        row.scale_y = 1.2
+        for name, label in tools:
+            tool_id = 'retopoflow.' + name
+            row.operator('wm.tool_set_by_id', text=label, icon_value=Icon.load(name),
+                         depress=tool_id == active_tool_id).name = tool_id
 
-    name, label = TOOLS[tool.idname]
-    layout.menu('SMARTRETOPO_MT_tools', text=label, icon_value=Icon.load(name))
-    header, options = layout.panel(idname=f'smartretopo_{name}_options', default_closed=False)
-    header.label(text=f"{label} Options")
+    guides = layout.box()
+    guides.label(text="Draw Guides & Smart Fill")
+    buttons = guides.column(align=True)
+    buttons.scale_y = 1.2
+    buttons.operator('mesh.smartretopo_guides_draw_guides', text="Click Corners",
+                     icon='MESH_GRID').freehand = False
+    buttons.operator('mesh.smartretopo_guides_draw_guides', text="Freehand Outline",
+                     icon='GREASEPENCIL').freehand = True
+    buttons.operator('mesh.smartretopo_guides_smart_fill', text="Smart Fill", icon='FACESEL')
+    settings = context.scene.smartretopo_guides
+    if has_target:
+        guides.prop(settings, 'fill_project')
+
+    if active_tool_id in TOOLS:
+        name, label = TOOLS[active_tool_id]
+        header, options = layout.panel(idname=f'smartretopo_{name}_options', default_closed=False)
+        header.label(text=f"{label} Options")
+        if options:
+            RFTools[active_tool_id].draw_sidebar_settings(context, options, tool)
+
+    header, options = layout.panel_prop(settings, 'show_options')
+    header.label(text="Guide Settings")
     if options:
-        RFTools[tool.idname].draw_sidebar_settings(context, options, tool)
+        for option in ('columns', 'rows', 'surface_offset', 'symmetry', 'grab_radius',
+                       'border_snap', 'relax_strength', 'relax_border'):
+            options.prop(settings, option)
 
 
 class SMARTRETOPO_PT_workflow(bpy.types.Panel):
@@ -80,24 +88,7 @@ class SMARTRETOPO_PT_workflow(bpy.types.Panel):
             buttons.operator('retopoflow.newtarget_cursor', text="Start at 3D Cursor", icon='PIVOT_CURSOR')
         elif context.mode == 'EDIT_MESH':
             layout.label(text=context.edit_object.name, icon='OUTLINER_DATA_MESH')
-            draw_tool_selector(context, layout)
-            settings = context.scene.smartretopo_guides
-            header, guides = layout.panel(idname='smartretopo_guides', default_closed=False)
-            header.label(text="Draw Guides", icon='GREASEPENCIL')
-            if guides:
-                col = guides.column(align=True)
-                col.operator('mesh.smartretopo_guides_draw_guides', text="Click Corners", icon='MESH_GRID')
-                col.operator('mesh.smartretopo_guides_draw_guides', text="Freehand Outline", icon='GREASEPENCIL').freehand = True
-                header, options = guides.panel_prop(settings, 'show_options')
-                header.label(text="Guide Settings")
-                if options:
-                    for option in ('columns', 'rows', 'surface_offset', 'symmetry', 'grab_radius',
-                                   'border_snap', 'relax_strength', 'relax_border', 'opacity', 'color'):
-                        options.prop(settings, option)
-            fill = layout.box()
-            fill.operator('mesh.smartretopo_guides_smart_fill', text="Smart Fill", icon='FACESEL')
-            if getattr(owner, prop):
-                fill.prop(settings, 'fill_project')
+            draw_edit_tools(context, layout, has_target=bool(getattr(owner, prop)))
             header, utilities = layout.panel(idname='smartretopo_utilities', default_closed=True)
             header.label(text="Mesh Utilities", icon='MODIFIER')
             if utilities:
@@ -119,12 +110,6 @@ def apply_category(prefs, context):
     bpy.utils.register_class(panel)
 
 
-def register(prefs, context):
-    bpy.utils.register_class(SMARTRETOPO_MT_tools)
-    apply_category(prefs, context)
-
-
 def unregister():
-    for cls in (SMARTRETOPO_PT_workflow, SMARTRETOPO_MT_tools):
-        if cls.is_registered:
-            bpy.utils.unregister_class(cls)
+    if SMARTRETOPO_PT_workflow.is_registered:
+        bpy.utils.unregister_class(SMARTRETOPO_PT_workflow)
