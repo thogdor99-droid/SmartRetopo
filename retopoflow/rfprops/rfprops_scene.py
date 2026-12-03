@@ -33,8 +33,8 @@ class RFProps_Scene(bpy.types.PropertyGroup):
 
     """ Saving """
     saved_tool: bpy.props.StringProperty(
-        name='RetopoFlow Tool',
-        description='RetopoFlow Tool to select after loading from file',
+        name='SmartRetopo Tool',
+        description='SmartRetopo Tool to select after loading from file',
     )
 
     """ Display """
@@ -42,7 +42,7 @@ class RFProps_Scene(bpy.types.PropertyGroup):
         name='Retopology Offset',
         description=(
             "Controls the size of Blender's retopology overlay (how much it pokes through the mesh)"
-            " and some of Retopoflow's effects that are based on it"
+            " and some of SmartRetopo's effects that are based on it"
         ),
         min=0,
         #soft_max=1,
@@ -224,7 +224,7 @@ class RFProps_Scene(bpy.types.PropertyGroup):
     )
     include_pinned: bpy.props.BoolProperty(
         name='Pinned',
-        description='Include vertices that have been pinned by Retopoflow',
+        description='Include vertices that have been pinned by SmartRetopo',
         default = False,
     )
     mask_boundary: bpy.props.EnumProperty(

@@ -79,13 +79,13 @@ def reset_tool_settings(context):
 
 class RFOperator_ApplyRetopoSettings(RFRegisterClass, bpy.types.Operator):
     bl_idname = "retopoflow.resettoolsettings"
-    bl_label = "Reset Retopoflow Tools"
-    bl_description = "Reset the Retopoflow tools to their default settings"
+    bl_label = "Reset SmartRetopo Tools"
+    bl_description = "Reset the SmartRetopo tools to their default settings"
     bl_space_type = "VIEW_3D"
     bl_region_type = "TOOLS"
     bl_options = {'UNDO'}
 
-    rf_label = "Reset Retopoflow Settings"
+    rf_label = "Reset SmartRetopo Settings"
     RFCore = None
 
     @classmethod

@@ -57,12 +57,7 @@ from ..rfoperators.transform import RFOperator_Translate
 from ..rfoperators.maximize_watcher import RFOperator_MaximizeWatcher
 from ..rfoperators.topo_rotate import RFOperator_TopoRotate
 
-from ..rfpanels.mesh_cleanup_panel import draw_cleanup_panel
 from ..rfpanels.tweaking_panel import draw_tweaking_panel
-from ..rfpanels.mirror_panel import draw_mirror_panel, draw_mirror_popover
-from ..rfpanels.general_panel import draw_general_panel
-from ..rfpanels.help_panel import draw_help_panel
-from ..common.interface import draw_line_separator
 
 from ..preferences import RF_Prefs
 
@@ -697,7 +692,7 @@ RFOperator_PolyStrips_Overlay = create_quadstrip_selection_overlay(
 )
 
 
-@execute_operator('switch_to_polystrips', 'RetopoFlow: Switch to PolyStrips', fn_poll=poll_retopoflow)
+@execute_operator('switch_to_polystrips', 'SmartRetopo: Switch to PolyStrips', fn_poll=poll_retopoflow)
 def switch_rftool(context):
     RFTool_PolyStrips.activate_tool(context)
 
@@ -728,38 +723,22 @@ class RFTool_PolyStrips(RFTool_Base):
     )
 
     def draw_settings(context, layout, tool):
-        prefs = RF_Prefs.get_prefs(context)
+        # Bind shortcuts and the pie menu to this workspace tool.
         props_polystrips = tool.operator_properties(RFOperator_PolyStrips.bl_idname)
         RFTool_PolyStrips.props = props_polystrips
 
-        if context.region.type == 'TOOL_HEADER':
-            layout.label(text="Insert:")
-            layout.prop(props_polystrips, 'brush_radius', text="Radius")
-            layout.prop(props_polystrips, 'stroke_smoothing', slider=True)
-            layout.prop(props_polystrips, 'split_angle')
-            draw_line_separator(layout)
-            layout.popover('RF_PT_TweakCommon')
-            row = layout.row(align=True)
-            row.popover('RF_PT_MeshCleanup', text='Clean Up')
-            row.operator("retopoflow.meshcleanup", text='', icon='PLAY').affect_all=False
-            draw_mirror_popover(context, layout)
-            if prefs.expand_offset:
-                layout.prop(context.scene.retopoflow, 'retopo_offset', text='Overlay Offset')
-            layout.popover('RF_PT_General', text='', icon='OPTIONS')
-            layout.popover('RF_PT_Help', text='', icon='INFO_LARGE' if bpy.app.version >= (4,3,0) else 'INFO')
+    @staticmethod
+    def draw_sidebar_settings(context, layout, tool):
+        RFTool_PolyStrips.draw_settings(context, layout, tool)
+        props_polystrips = RFTool_PolyStrips.props
 
-        else:
-            header, panel = layout.panel(idname='polystrips_spans_panel', default_closed=False)
-            header.label(text="Insert")
-            if panel:
-                panel.prop(props_polystrips, 'brush_radius', text="Radius")
-                panel.prop(props_polystrips, 'stroke_smoothing', slider=True)
-                panel.prop(props_polystrips, 'split_angle')
-            draw_tweaking_panel(context, layout)
-            draw_mirror_panel(context, layout)
-            draw_cleanup_panel(context, layout)
-            draw_general_panel(context, layout)
-            draw_help_panel(context, layout)
+        header, panel = layout.panel(idname='polystrips_spans_panel', default_closed=False)
+        header.label(text="Insert")
+        if panel:
+            panel.prop(props_polystrips, 'brush_radius', text="Radius")
+            panel.prop(props_polystrips, 'stroke_smoothing', slider=True)
+            panel.prop(props_polystrips, 'split_angle')
+        draw_tweaking_panel(context, layout)
 
     @classmethod
     def activate(cls, context):

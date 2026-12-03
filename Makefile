@@ -17,8 +17,6 @@
 BLINFO_VAL        = $(shell pwd)/scripts/get_blinfo_value.py
 DEBUG_CLEANUP     = $(shell pwd)/addon_common/scripts/strip_debugging.py
 UPDATE_COPYRIGHT  = $(shell pwd)/addon_common/scripts/update_copyright_date.py
-DOCS_REBUILD      = $(shell pwd)/scripts/prep_help_for_online.py
-CREATE_THUMBNAILS = $(shell pwd)/scripts/create_thumbnails.py
 BLENDER           = ~/software/blender/blender
 
 # name, version, and release are pulled from bl_info in __init__.py file
@@ -57,7 +55,6 @@ info:
 	@echo "  Install Path: "$(INSTALL_DIR)
 	@echo "Targets:"
 	@echo "  development:   clean, check, gittag, install"
-	@echo "  documentation: build-docs, serve-docs, clean-docs, build-thumbnails"
 	@echo "  build zips:    build, build-github, build-blendermarket"
 
 
@@ -72,21 +69,6 @@ update-copyright:
 	python3 $(UPDATE_COPYRIGHT)
 
 #########################################################
-# documentation targets
-
-build-docs:
-	# rebuild online docs
-	python3 $(DOCS_REBUILD)
-	cd docs && bundle add webrick && bundle update
-
-serve-docs:
-	cd docs && bundle exec jekyll serve
-
-clean-docs:
-	cd docs && bundle exec jekyll clean
-
-
-#########################################################
 # build targets
 
 blinfo:
@@ -98,12 +80,8 @@ check:
 	# most Windows setups have issues with these
 	./scripts/detect_filename_case_conflicts.py
 
-build-thumbnails:
-	# create thumbnails
-	cd help/images && python3 $(CREATE_THUMBNAILS)
-
 build:
-	make _build-docs _build-common _build-github _build-blendermarket
+	make _build-common _build-github _build-blendermarket
 	@echo "\n\n"$(NAME)" "$(VVERSION)" is ready"
 
 build-github:
@@ -115,9 +93,6 @@ build-blendermarket:
 	@echo "\n\n"$(NAME)" "$(VVERSION)" is ready"
 
 # helper targets
-
-_build-docs:
-	make build-thumbnails build-docs
 
 _build-common:
 	make check blinfo

@@ -86,7 +86,6 @@ from ..rfpanels.mesh_cleanup_panel import draw_cleanup_panel
 from ..rfpanels.tweaking_panel import draw_tweaking_panel
 from ..rfpanels.general_panel import draw_general_panel
 from ..rfpanels.mirror_panel import draw_mirror_panel
-from ..rfpanels.help_panel import draw_help_panel
 
 from .patches_logic import Patches_Logic, Patches_Template
 
@@ -734,7 +733,6 @@ class RFTool_Patches(RFTool_Base):
             draw_tweaking_panel(context, layout)
             draw_mirror_panel(context, layout)
             draw_general_panel(context, layout)
-            draw_help_panel(context, layout)
 
     @classmethod
     def activate(cls, context):

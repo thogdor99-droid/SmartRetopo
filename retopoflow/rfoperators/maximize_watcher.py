@@ -25,8 +25,8 @@ from ..common.interface import show_message
 
 class RFOperator_MaximizeWatcher(RFOperator):
     bl_idname = 'retopoflow.maximizewatcher'
-    bl_label = 'Retopoflow: Maximize Watcher'
-    bl_description = 'Watches for Maximize Area when Retopoflow tool is selected'
+    bl_label = 'SmartRetopo: Maximize Watcher'
+    bl_description = 'Watches for Maximize Area when SmartRetopo tool is selected'
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'TOOLS'
     bl_options = {'INTERNAL'}
@@ -46,10 +46,10 @@ class RFOperator_MaximizeWatcher(RFOperator):
     def init(self, context, event):
         print(f'ATTEMPTING TO FULLSCREEN')
         show_message(
-            message="Maximizing an area with a Retopoflow tool selected can cause Blender to crash on some machines.\n" \
+            message="Maximizing an area with a SmartRetopo tool selected can cause Blender to crash on some machines.\n" \
                     "While we work on a fix, we have temporarily disabled the Maximize Area operator to prevent loss of work.\n" \
-                    "For now, please switch to another tool (like Move) first, maximize the area, then switch back to Retopoflow.", 
-            title="Retopoflow", 
+                    "For now, please switch to another tool (like Move) first, maximize the area, then switch back to SmartRetopo.",
+            title="SmartRetopo",
             icon="ERROR"
         )
 

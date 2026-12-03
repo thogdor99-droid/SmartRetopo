@@ -19,8 +19,7 @@ Created by Jonathan Denning, Jonathan Lampel
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 '''
 
-import bpy
-from ..common.interface import draw_keymap_options, draw_section_header, draw_section_indent
+from ..common.interface import draw_keymap_options
 from ...config.keymaps import get_user_keymap_item
 
 
@@ -28,7 +27,7 @@ def draw_hotkeys(self, context, layout):
     layout.use_property_split = True
     layout.use_property_decorate = False
 
-    row = layout.row(heading='Retopoflow Pie Menu')
+    row = layout.row(heading='SmartRetopo Pie Menu')
     pie_kmi = get_user_keymap_item(context, 'RF_MT_Tools')
     draw_keymap_options(row, pie_kmi)
     row = layout.row()
@@ -40,25 +39,3 @@ def draw_hotkeys(self, context, layout):
     draw_keymap_options(row, get_user_keymap_item(context, 'retopoflow.pinverts'))
     row = layout.row(heading='Unpin Verts')
     draw_keymap_options(row, get_user_keymap_item(context, 'retopoflow.unpinverts'))
-    layout.separator()
-
-    row = layout.row(heading='Open Docs')
-    draw_keymap_options(row, get_user_keymap_item(context, 'retopoflow.launch_help'))
-    row = layout.row(heading='Report Issue')
-    draw_keymap_options(row, get_user_keymap_item(context, 'retopoflow.launch_newissue'))
-    layout.separator()
-
-    layout.separator(type='LINE', factor=1)
-    layout.separator(type='SPACE')
-    draw_section_header(context, layout, 'You can change the hotkey for any other action by:')
-    row = layout.row(align=True)
-    draw_section_indent(context, row)
-    draw_section_indent(context, row)
-    col = row.column()
-    col.label(text=("1. Opening Blender's keymap preferences"))
-    col.label(text=('2. Searching for Retopoflow'))
-    col.label(text=('3. Changing the keymap'))
-    col.label(text=('3. Saving Preferences'))
-    draw_section_header(context, layout, 'Hotkey adjustments cannot be guaranteed to work.')
-    layout.separator(type='SPACE')
-    layout.separator(type='LINE', factor=1)

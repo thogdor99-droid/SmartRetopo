@@ -55,12 +55,7 @@ from ..rfoperators.maximize_watcher import RFOperator_MaximizeWatcher
 from ..rfoperators.topo_rotate import RFOperator_TopoRotate
 from ..rfoperators.zipper import RFOperator_Zipper
 
-from ..rfpanels.mesh_cleanup_panel import draw_cleanup_panel
 from ..rfpanels.tweaking_panel import draw_tweaking_panel
-from ..rfpanels.general_panel import draw_general_panel
-from ..rfpanels.mirror_panel import draw_mirror_panel, draw_mirror_popover
-from ..rfpanels.help_panel import draw_help_panel
-from ..common.interface import draw_line_separator
 
 from ..preferences import RF_Prefs
 
@@ -242,7 +237,7 @@ class RFOperator_PolyPen(RFOperator):
         self.logic.draw(context)
 
 
-@execute_operator('switch_to_polypen', 'RetopoFlow: Switch to PolyPen', fn_poll=poll_retopoflow)
+@execute_operator('switch_to_polypen', 'SmartRetopo: Switch to PolyPen', fn_poll=poll_retopoflow)
 def switch_rftool(context):
     RFTool_PolyPen.activate_tool(context)
 
@@ -268,47 +263,32 @@ class RFTool_PolyPen(RFTool_Base):
     )
 
     def draw_settings(context, layout, tool):
-        prefs = RF_Prefs.get_prefs(context)
+        # Bind shortcuts and the pie menu to this workspace tool.
         props_polypen = tool.operator_properties(RFOperator_PolyPen.bl_idname)
         RFTool_PolyPen.props = props_polypen
 
-        if context.region.type == 'TOOL_HEADER':
-            layout.prop(props_polypen, 'insert_mode', text='Insert')
-            if props_polypen.insert_mode == 'QUAD-ONLY':
-                layout.prop(props_polypen, 'quad_stability', slider=True)
-            layout.separator()
-            row = layout.row(align=True)
-            row.label(text='Knife:')
-            row.prop(props_polypen, 'constrain_edge_vert', text='Constrain')
-            if props_polypen.insert_mode in ('TRI/QUAD', 'QUAD-ONLY'):
-                row.prop(props_polypen, 'quad_preserve', text='Junctions')
-            draw_line_separator(layout)
-            layout.popover('RF_PT_TweakCommon', text='Tweaking')
-            row = layout.row(align=True)
-            row.popover('RF_PT_MeshCleanup', text='Clean Up')
-            row.operator("retopoflow.meshcleanup", text='', icon='PLAY').affect_all=False
-            draw_mirror_popover(context, layout)
-            if prefs.expand_offset:
-                layout.prop(context.scene.retopoflow, 'retopo_offset', text='Overlay Offset')
-            layout.popover('RF_PT_General', text='', icon='OPTIONS')
-            layout.popover('RF_PT_Help', text='', icon='INFO_LARGE' if bpy.app.version >= (4,3,0) else 'INFO')
+    @staticmethod
+    def draw_sidebar_settings(context, layout, tool):
+        RFTool_PolyPen.draw_settings(context, layout, tool)
+        props_polypen = RFTool_PolyPen.props
 
-        else:
-            header, panel = layout.panel(idname='polypen_insert_panel', default_closed=False)
-            header.label(text="Insert")
-            if panel:
-                panel.prop(props_polypen, 'insert_mode', text='Method')
-                if props_polypen.insert_mode == 'QUAD-ONLY':
-                    panel.prop(props_polypen, 'quad_stability', slider=True)
-                col = panel.column(align=True)
-                col.row(heading='Knife').prop(props_polypen, 'constrain_edge_vert', text='Constrain')
-                if props_polypen.insert_mode in ('TRI/QUAD', 'QUAD-ONLY'):
-                    col.prop(props_polypen, 'quad_preserve', text='Junctions')
-            draw_cleanup_panel(context, layout)
-            draw_tweaking_panel(context, layout)
-            draw_mirror_panel(context, layout)
-            draw_general_panel(context, layout)
-            draw_help_panel(context, layout)
+        header, panel = layout.panel(idname='polypen_insert_panel', default_closed=False)
+        header.label(text="Insert")
+        if panel:
+            panel.prop(props_polypen, 'insert_mode', text='Method')
+            if props_polypen.insert_mode == 'QUAD-ONLY':
+                panel.prop(props_polypen, 'quad_stability', slider=True)
+                presets = panel.row(align=True)
+                for preset, label in (
+                    ('quarter', '0.25'), ('half', '0.50'),
+                    ('threequarters', '0.75'), ('full', '1.00'),
+                ):
+                    presets.operator(f'retopoflow.polypen_quad_stability_{preset}', text=label)
+            col = panel.column(align=True)
+            col.row(heading='Knife').prop(props_polypen, 'constrain_edge_vert', text='Constrain')
+            if props_polypen.insert_mode in ('TRI/QUAD', 'QUAD-ONLY'):
+                col.prop(props_polypen, 'quad_preserve', text='Junctions')
+        draw_tweaking_panel(context, layout)
 
     @classmethod
     def activate(cls, context):

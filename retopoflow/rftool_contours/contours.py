@@ -56,11 +56,6 @@ from ..rfoperators.quickswitch import RFOperator_Relax_QuickSwitch, RFOperator_T
 from ..rfoperators.transform import RFOperator_Translate
 from ..rfoperators.maximize_watcher import RFOperator_MaximizeWatcher
 
-from ..rfpanels.mesh_cleanup_panel import draw_cleanup_panel
-from ..rfpanels.mirror_panel import draw_mirror_panel, draw_mirror_popover
-from ..rfpanels.general_panel import draw_general_panel
-from ..rfpanels.help_panel import draw_help_panel
-from ..common.interface import draw_line_separator
 
 from ..preferences import RF_Prefs
 
@@ -366,7 +361,7 @@ RFOperator_Contours_Overlay = create_loopstrip_selection_overlay(
     False,
 )
 
-@execute_operator('switch_to_contours', 'RetopoFlow: Switch to Contours', fn_poll=poll_retopoflow)
+@execute_operator('switch_to_contours', 'SmartRetopo: Switch to Contours', fn_poll=poll_retopoflow)
 def switch_rftool(context):
     RFTool_Contours.activate_tool(context)
 
@@ -394,39 +389,23 @@ class RFTool_Contours(RFTool_Base):
     )
 
     def draw_settings(context, layout, tool):
-        prefs = RF_Prefs.get_prefs(context)
+        # Bind shortcuts and the pie menu to this workspace tool.
         props_contours = tool.operator_properties(RFOperator_Contours.bl_idname)
         RFTool_Contours.props = props_contours
 
-        if context.region.type == 'TOOL_HEADER':
-            layout.label(text='Insert:')
-            layout.prop(props_contours, 'span_count')
-            layout.prop(props_contours, 'process_source_method', text=f'')
+    @staticmethod
+    def draw_sidebar_settings(context, layout, tool):
+        RFTool_Contours.draw_settings(context, layout, tool)
+        props_contours = RFTool_Contours.props
+
+        header, panel = layout.panel(idname='contours_cut_panel', default_closed=False)
+        header.label(text="Insert")
+        if panel:
+            panel.prop(props_contours, 'span_count')
+            panel.prop(props_contours, 'process_source_method', text=f'Method')
             if props_contours.process_source_method == 'fast':
-                layout.prop(props_contours, 'sample_points', text=f'Samples')
-                layout.prop(props_contours, 'sample_width', text=f'Width')
-            draw_line_separator(layout)
-            row = layout.row(align=True)
-            row.popover('RF_PT_MeshCleanup', text='Clean Up')
-            row.operator("retopoflow.meshcleanup", text='', icon='PLAY').affect_all=False
-            draw_mirror_popover(context, layout)
-            if prefs.expand_offset:
-                layout.prop(context.scene.retopoflow, 'retopo_offset', text='Overlay Offset')
-            layout.popover('RF_PT_General', text='', icon='OPTIONS')
-            layout.popover('RF_PT_Help', text='', icon='INFO_LARGE' if bpy.app.version >= (4,3,0) else 'INFO')
-        else:
-            header, panel = layout.panel(idname='contours_cut_panel', default_closed=False)
-            header.label(text="Insert")
-            if panel:
-                panel.prop(props_contours, 'span_count')
-                panel.prop(props_contours, 'process_source_method', text=f'Method')
-                if props_contours.process_source_method == 'fast':
-                    panel.prop(props_contours, 'sample_points', text=f'Samples')
-                    panel.prop(props_contours, 'sample_width', text=f'Width')
-            draw_cleanup_panel(context, layout)
-            draw_mirror_panel(context, layout)
-            draw_general_panel(context, layout)
-            draw_help_panel(context, layout)
+                panel.prop(props_contours, 'sample_points', text=f'Samples')
+                panel.prop(props_contours, 'sample_width', text=f'Width')
 
     @classmethod
     def activate(cls, context):

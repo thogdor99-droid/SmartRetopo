@@ -1,7 +1,5 @@
 __pycache__
 
-/retopoflow3
-
 /debug.txt
 
 test-models
@@ -14,9 +12,6 @@ tmp/
 /scripts/
 /test/
 /test-models/*
-/help/web/
-/help/web_config/
-/devnotes/
 /issues/
 
 updater_tmp/*.json
@@ -65,6 +60,3 @@ b293
 .gitmodules
 
 issues/
-
-docs/
-docs_config/

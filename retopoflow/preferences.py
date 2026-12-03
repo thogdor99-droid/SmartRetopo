@@ -19,8 +19,6 @@ Created by Jonathan Denning, Jonathan Lampel
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 '''
 
-import platform
-
 import bpy
 from .common.interface import update_toolbar, draw_section_header, draw_section_indent, draw_keymap_options
 from .rfoperators.pinning import toggle_pinning
@@ -66,8 +64,7 @@ class RF_Prefs(bpy.types.AddonPreferences):
     expand_masking: bpy.props.BoolProperty(
         name='Expand Masking Options',
         description=(
-            'Show masking options for brush tools directly in the 3D View tool header rather than in a menu. '
-            'Useful when working on larger screens.'
+            'Open the Masking submenu by default for brush tools in the SmartRetopo sidebar'
         ),
         default=True,
     )
@@ -88,9 +85,8 @@ class RF_Prefs(bpy.types.AddonPreferences):
     )
     expand_offset: bpy.props.BoolProperty(
         name='Expand Overlay Offset',
-        description=('Displays the retopology overlay offset in the tool header'),
+        description='Show the retopology overlay offset under Mesh Utilities in the SmartRetopo sidebar',
         default=True,
-        update=update_toolbar
     )
     highlight_color: bpy.props.FloatVectorProperty(
         name='Highlight Color',
@@ -120,14 +116,14 @@ class RF_Prefs(bpy.types.AddonPreferences):
     )
     theme: bpy.props.EnumProperty(
         name="Theme",
-        description="The color of mesh compenents while using Retopoflow",
+        description="The color of mesh compenents while using SmartRetopo",
         items=(
             ('none', "Blender", "The theme is not changed from your regular Blender preferences"),
-            ('blue', "Blue", "Changes the color of components while using Retopoflow"),
-            ('green', "Green", "Changes the color of components while using Retopoflow"),
-            ('orange', "Orange", "Changes the color of components while using Retopoflow"),
-            ('pink', "Pink", "Changes the color of components while using Retopoflow"),
-            ('purple', "Purple", "Changes the color of components while using Retopoflow"),
+            ('blue', "Blue", "Changes the color of components while using SmartRetopo"),
+            ('green', "Green", "Changes the color of components while using SmartRetopo"),
+            ('orange', "Orange", "Changes the color of components while using SmartRetopo"),
+            ('pink', "Pink", "Changes the color of components while using SmartRetopo"),
+            ('purple', "Purple", "Changes the color of components while using SmartRetopo"),
         ),
         default='blue',
         update=lambda self, context: Theme.set_theme(context, self.theme)
@@ -140,7 +136,7 @@ class RF_Prefs(bpy.types.AddonPreferences):
         description="The context in which the pie hotmenu will be shown",
         items=(
             ('ANY_TOOL', "Any Tool", "Can trigger the pie hotmenu from ANY tool"),
-            ('RF_TOOL', "Retopoflow Tools", "Can trigger the pie hotmenu ONLY on Retopoflow tools"),
+            ('RF_TOOL', "SmartRetopo Tools", "Can trigger the pie hotmenu ONLY on SmartRetopo tools"),
         ),
         default='ANY_TOOL'
     )
@@ -149,42 +145,42 @@ class RF_Prefs(bpy.types.AddonPreferences):
     #region
     setup_automerge: bpy.props.BoolProperty(
         name='Auto Merge',
-        description=("Automatically enables Auto Merge when using Retopoflow tools"),
+        description=("Automatically enables Auto Merge when using SmartRetopo tools"),
         default=True,
     )
     setup_fade_inactive: bpy.props.BoolProperty(
         name='Fade Inactive',
-        description=("Automatically enables Fade Inactive Geometry when using Retopoflow tools"),
+        description=("Automatically enables Fade Inactive Geometry when using SmartRetopo tools"),
         default=True,
     )
     setup_object_wires: bpy.props.BoolProperty(
         name='Object Wires',
-        description=("Automatically enables wires for the active object when using Retopoflow tools, so you can see the result of modifiers"),
+        description=("Automatically enables wires for the active object when using SmartRetopo tools, so you can see the result of modifiers"),
         default=False,
     )
     setup_retopo_overlay: bpy.props.BoolProperty(
         name='Retopology Overlay',
-        description=("Automatically enables the retopology overlay when using Retopoflow tools"),
+        description=("Automatically enables the retopology overlay when using SmartRetopo tools"),
         default=True,
     )
     setup_selection_mode: bpy.props.BoolProperty(
         name='Selection Mode',
-        description=("Automatically adjusts the selection mode for the selected Retopoflow tool"),
+        description=("Automatically adjusts the selection mode for the selected SmartRetopo tool"),
         default=True,
     )
     setup_snapping: bpy.props.BoolProperty(
         name='Snapping',
-        description=("Automatically adjusts Blender's snapping settings for the selected Retopoflow tool"),
+        description=("Automatically adjusts Blender's snapping settings for the selected SmartRetopo tool"),
         default=True,
     )
     setup_component_size: bpy.props.BoolProperty(
         name='Component Size',
-        description=("Use a separate size for vertices and edges when in Retopoflow tools"),
+        description=("Use a separate size for vertices and edges when in SmartRetopo tools"),
         default=True,
     )
     setup_selection_adjustments: bpy.props.BoolProperty(
         name='Selection Adjustments',
-        description=("Alters the hotkeys for selection while Retopoflow is active. \n"
+        description=("Alters the hotkeys for selection while SmartRetopo is active. \n"
                     " - Loop selection gets stopped at inner corners for better use with Strokes. \n"
                     " - Pick Shortest Path with Shift has Fill Region disabled"
                     ),
@@ -193,7 +189,7 @@ class RF_Prefs(bpy.types.AddonPreferences):
     setup_pinning: bpy.props.BoolProperty(
         name='Pinning via Creases',
         description=("Hijacks Blender's vertex crease system so we can display pins without any performance overhead. "
-            "Disable this if you need to actively adjust creases while in Retopoflow mode. \n\n"
+            "Disable this if you need to actively adjust creases while in SmartRetopo mode. \n\n"
             "WARNING: Disabling will remove all current pins"),
         default=True,
         update=lambda self, context: toggle_pinning(context, self.setup_pinning)
@@ -223,7 +219,7 @@ class RF_Prefs(bpy.types.AddonPreferences):
     tweaking_use_native: bpy.props.BoolProperty(
         name='Use Native Transform',
         description=(
-            "Uses Blender's transform for tweaking rather than Retopoflow's. "
+            "Uses Blender's transform for tweaking rather than SmartRetopo's. "
             "This allows you to use all of Blender's built-in features, but means that snapping will affect the source and retopology objects the same. "
             "\n\n"
             "For example, using the native transform with vertex snapping means that the selection will snap to the individual vertices of the high poly source, "
@@ -263,7 +259,7 @@ class RF_Prefs(bpy.types.AddonPreferences):
     """ Warnings """
     warn_no_sources: bpy.props.BoolProperty(
         name='No Sources Detected',
-        description='Warns when starting Retopoflow with no sources detected',
+        description='Warns when starting SmartRetopo with no sources detected',
         default=True,
     )
 
@@ -324,16 +320,6 @@ class RF_Prefs(bpy.types.AddonPreferences):
             panel.use_property_split = True
             panel.use_property_decorate = False
             panel.prop(self, 'warn_no_sources')
-
-        if bpy.app.version >= (4,5,0) and context.preferences.inputs.tablet_api != 'WINTAB' and platform.system() == 'Windows':
-            box = layout.box().column(align=True)
-            box.label(text="Notice for Windows users:", icon='ERROR')
-            box.label(text="If you encounter lag issues while using a tablet, consider switching")
-            box.label(text="to WinTab API in [ Blender Preferences > Input > Tablet > Tablet API ].")
-            row = box.row()
-            row.alignment = 'RIGHT'
-            row.operator('wm.url_open', text='Blender Report').url = 'https://projects.blender.org/blender/blender/issues/144139'
-            row.operator('wm.url_open', text='Retopoflow Report').url = 'https://github.com/CGCookie/retopoflow/issues/1574'
 
 
 def register():

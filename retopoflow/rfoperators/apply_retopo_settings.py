@@ -27,7 +27,7 @@ from ..common.operator import RFRegisterClass
 class RFOperator_ApplyRetopoSettings(RFRegisterClass, bpy.types.Operator):
     bl_idname = "retopoflow.applysettings"
     bl_label = "Apply Retopology Settings"
-    bl_description = "Apply the retopology settings from Retopoflow to Blender for use in other Edit Mode tools"
+    bl_description = "Apply SmartRetopo settings to Blender for use in other Edit Mode tools"
     bl_space_type = "VIEW_3D"
     bl_region_type = "TOOLS"
     bl_options = {'UNDO'}
@@ -60,7 +60,7 @@ class RFOperator_ApplyRetopoSettings(RFRegisterClass, bpy.types.Operator):
 class RFOperator_RestoreRetopoSettings(RFRegisterClass, bpy.types.Operator):
     bl_idname = "retopoflow.restoresettings"
     bl_label = "Restore Retopology Settings"
-    bl_description = "Restore the retopology settings to non-Retopoflow tools if you accidentally applied them"
+    bl_description = "Restore the settings for Blender's Edit Mode tools"
     bl_space_type = "VIEW_3D"
     bl_region_type = "TOOLS"
     bl_options = {'UNDO'}

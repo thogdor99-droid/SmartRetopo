@@ -120,7 +120,7 @@ def draw_mirror_panel(context, layout):
         draw_mirror_options(context, panel)
 
 
-def draw_mirror_popover(context, layout):
+def draw_mirror_popover(context, layout, *, text):
     prefs = RF_Prefs.get_prefs(context)
     obj = context.active_object
     mod = get_mirror_mod(obj)
@@ -137,7 +137,7 @@ def draw_mirror_popover(context, layout):
             button.prop(obj.retopoflow, 'mirror_axis', index=0, text='X', toggle=True)
             button.prop(obj.retopoflow, 'mirror_axis', index=1, text='Y', toggle=True)
             button.prop(obj.retopoflow, 'mirror_axis', index=2, text='Z', toggle=True)
-    row.popover('RF_PT_Mirror', text='', icon='MOD_MIRROR')
+    row.popover('RF_PT_Mirror', text=text, icon='MOD_MIRROR')
 
 
 class RFMenu_PT_Mirror(bpy.types.Panel):

@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "smartretopo"
-version = "4.2.1"
+version = "4.2.2"
 name = "SmartRetopo"
 tagline = "A unified suite of retopology tools for Blender"
 maintainer = "Baoz"
@@ -15,9 +15,6 @@ type = "add-on"
 # * "camera" (to capture photos and videos)
 # * "microphone" (to capture audio)
 # permissions = []
-
-# Optional link to documentation, support, source files, etc
-website = "https://docs.retopoflow.com"
 
 # Optional list defined by Blender and server, see:
 # https://docs.blender.org/manual/en/dev/extensions/tags.html

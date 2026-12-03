@@ -1,14 +1,8 @@
-# SmartRetopo 4.2.1
+# SmartRetopo 4.2.2
 
-SmartRetopo is a Blender 5.x retopology add-on based on [RetopoFlow](https://github.com/CGCookie/retopoflow). This adaptation includes an English interface, revised icons and layout, same-session uninstall, Draw Guides (corner clicks and freehand outline), and Smart Fill. Target and Retopo Object selection follows the SmartRetopo workflow.
+SmartRetopo is a Blender 5.x retopology add-on with an English viewport sidebar, Draw Guides, Smart Fill, and same-session uninstall.
 
-## Install
-
-Download `releases/SmartRetopo-4.2.1.zip` and install it through Blender Preferences > Get Extensions > Install from Disk. The add-on source is also in this repository.
-
-## Adjust the preview grid
-
-Drag the middle mouse button up or down with **Shift** for columns or **Shift + Alt** for rows. Draw Guides adjusts each count independently. Smart Fill redistributes the existing boundary edges between columns and rows. **Enter** applies the preview and **Esc** cancels.
+The Blender extension is packaged as `releases/SmartRetopo-4.2.2.zip`.
 
 ## License and attribution
 

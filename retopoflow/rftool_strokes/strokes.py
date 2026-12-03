@@ -52,12 +52,7 @@ from ..rfoperators.transform import RFOperator_Translate
 from ..rfoperators.maximize_watcher import RFOperator_MaximizeWatcher
 from ..rfoperators.topo_rotate import RFOperator_TopoRotate
 
-from ..rfpanels.mesh_cleanup_panel import draw_cleanup_panel
 from ..rfpanels.tweaking_panel import draw_tweaking_panel
-from ..rfpanels.mirror_panel import draw_mirror_panel, draw_mirror_popover
-from ..rfpanels.general_panel import draw_general_panel
-from ..rfpanels.help_panel import draw_help_panel
-from ..common.interface import draw_line_separator
 
 from ..preferences import RF_Prefs
 
@@ -496,7 +491,7 @@ RFOperator_Strokes_Overlay = create_loopstrip_selection_overlay(
     True,
 )
 
-@execute_operator('switch_to_strokes', 'RetopoFlow: Switch to Strokes', fn_poll=poll_retopoflow)
+@execute_operator('switch_to_strokes', 'SmartRetopo: Switch to Strokes', fn_poll=poll_retopoflow)
 def switch_rftool(context):
     RFTool_Strokes.activate_tool(context)
 
@@ -527,60 +522,31 @@ class RFTool_Strokes(RFTool_Base):
     )
 
     def draw_settings(context, layout, tool):
-        prefs = RF_Prefs.get_prefs(context)
+        # Bind shortcuts and the pie menu to this workspace tool.
         props_strokes = tool.operator_properties(RFOperator_Strokes.bl_idname)
         RFTool_Strokes.props = props_strokes
 
-        if context.region.type == 'TOOL_HEADER':
-            layout.label(text="Insert:")
-            row = layout.row(align=True)
-            row.prop(props_strokes, 'span_insert_mode', text='')
-            if props_strokes.span_insert_mode == 'FIXED':
-                row.prop(props_strokes, 'cut_count', text="")
-            else:
-                row.prop(props_strokes, 'brush_radius', text="")
-            # layout.label(text="Smooth Blending:")
-            layout.prop(props_strokes, 'snap_radius', text="Snap")
-            layout.prop(props_strokes, 'stroke_smoothing', text='Stabilize', slider=True)
-            layout.prop(props_strokes, 'smooth_angle', text='Blending', slider=True)
-            # layout.label(text="Spacing:")
-            # row = layout.row(align=True)
-            # row.prop(props_strokes, 'smooth_density0', text='', slider=True)
-            # row.prop(props_strokes, 'smooth_density1', text='', slider=True)
-            row = layout.row(heading='T-Strips:', align=False)
-            row.prop(props_strokes, 'extrapolate_mode', expand=True)
-            draw_line_separator(layout)
-            layout.popover('RF_PT_TweakCommon')
-            row = layout.row(align=True)
-            row.popover('RF_PT_MeshCleanup', text='Clean Up')
-            row.operator("retopoflow.meshcleanup", text='', icon='PLAY').affect_all=False
-            draw_mirror_popover(context, layout)
-            if prefs.expand_offset:
-                layout.prop(context.scene.retopoflow, 'retopo_offset', text='Overlay Offset')
-            layout.popover('RF_PT_General', text='', icon='OPTIONS')
-            layout.popover('RF_PT_Help', text='', icon='INFO_LARGE' if bpy.app.version >= (4,3,0) else 'INFO')
+    @staticmethod
+    def draw_sidebar_settings(context, layout, tool):
+        RFTool_Strokes.draw_settings(context, layout, tool)
+        props_strokes = RFTool_Strokes.props
 
-        else:
-            header, panel = layout.panel(idname='strokes_spans_panel', default_closed=False)
-            header.label(text="Insert")
-            if panel:
-                panel.prop(props_strokes, 'span_insert_mode', text='Method')
-                if props_strokes.span_insert_mode == 'FIXED':
-                    panel.prop(props_strokes, 'cut_count', text="Count")
-                else:
-                    panel.prop(props_strokes, 'brush_radius', text="Radius")
-                panel.prop(props_strokes, 'snap_radius', text="Snap")
-                panel.prop(props_strokes, 'stroke_smoothing', text='Stabilize', slider=True)
-                panel.prop(props_strokes, 'smooth_angle', text='Blending', slider=True)
-                col = panel.column(align=True)
-                col.prop(props_strokes, 'smooth_density0', text='Spacing Start', slider=True)
-                col.prop(props_strokes, 'smooth_density1', text='End', slider=True)
-                panel.prop(props_strokes, 'extrapolate_mode', text='T-Strips')
-            draw_tweaking_panel(context, layout)
-            draw_mirror_panel(context, layout)
-            draw_cleanup_panel(context, layout)
-            draw_general_panel(context, layout)
-            draw_help_panel(context, layout)
+        header, panel = layout.panel(idname='strokes_spans_panel', default_closed=False)
+        header.label(text="Insert")
+        if panel:
+            panel.prop(props_strokes, 'span_insert_mode', text='Method')
+            if props_strokes.span_insert_mode == 'FIXED':
+                panel.prop(props_strokes, 'cut_count', text="Count")
+            else:
+                panel.prop(props_strokes, 'brush_radius', text="Radius")
+            panel.prop(props_strokes, 'snap_radius', text="Snap")
+            panel.prop(props_strokes, 'stroke_smoothing', text='Stabilize', slider=True)
+            panel.prop(props_strokes, 'smooth_angle', text='Blending', slider=True)
+            col = panel.column(align=True)
+            col.prop(props_strokes, 'smooth_density0', text='Spacing Start', slider=True)
+            col.prop(props_strokes, 'smooth_density1', text='End', slider=True)
+            panel.prop(props_strokes, 'extrapolate_mode', text='T-Strips')
+        draw_tweaking_panel(context, layout)
 
     @classmethod
     def activate(cls, context):

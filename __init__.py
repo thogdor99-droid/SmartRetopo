@@ -24,10 +24,8 @@ bl_info = {
     "description":  "A suite of retopology tools for Blender through a unified retopology mode",
     "author":       "Baoz (SmartRetopo UI), Orange Turbine: Jonathan Denning, Jonathan Lampel, JF Matheu, Jonathan Williamson, Patrick Moore, Patrick Crawford, Christopher Gearhart",
     "blender":      (5, 0, 0),
-    "version":      (4, 2, 1),
-    "doc_url":      "https://docs.retopoflow.com",
-    "tracker_url":  "https://github.com/CGCookie/retopoflow/issues",
-    "location":     "Edit Mode Toolbar",
+    "version":      (4, 2, 2),
+    "location":     "3D View > Sidebar > SmartRetopo",
     "category":     "3D View",
 }
 
@@ -43,7 +41,7 @@ if bpy.app.background:
     term_printer.boxed(
         f'Blender is running in background',
         f'Skipping any further initialization',
-        title='RetopoFlow', margin=' ', sides='double', color='black', highlight='blue',
+        title='SmartRetopo', margin=' ', sides='double', color='black', highlight='blue',
     )
 
 elif bpy.app.version < bl_info['blender']:
@@ -52,7 +50,7 @@ elif bpy.app.version < bl_info['blender']:
         f'Blender version does not meet hard requirements',
         f'Minimum Blender Version: {vM}.{vm}.{vr}',
         f'Skipping any further initialization',
-        title='RetopoFlow', margin=' ', sides='double', color='black', highlight='red',
+        title='SmartRetopo', margin=' ', sides='double', color='black', highlight='red',
     )
 
 else:
@@ -60,20 +58,19 @@ else:
     from .retopoflow.rfcore import RFCore
     def register():
         from .retopoflow.preferences import RF_Prefs
-        from .retopoflow.rfpanels.smart_sidebar import apply_category
+        from .retopoflow.rfpanels import smart_sidebar
         RFCore.register()
         guide_fill.register()
-        apply_category(RF_Prefs.get_prefs(bpy.context), bpy.context)
+        smart_sidebar.register(RF_Prefs.get_prefs(bpy.context), bpy.context)
     def unregister():
         try:
-            print(f'Unregistering RetopoFlow...')
-            from .retopoflow.rfpanels.smart_sidebar import SMARTRETOPO_PT_workflow
-            if SMARTRETOPO_PT_workflow.is_registered:
-                bpy.utils.unregister_class(SMARTRETOPO_PT_workflow)
+            print('Unregistering SmartRetopo...')
+            from .retopoflow.rfpanels import smart_sidebar
+            smart_sidebar.unregister()
             guide_fill.unregister()
             RFCore.unregister()
-            print(f'Successfully unregistered RetopoFlow!')
+            print('Successfully unregistered SmartRetopo!')
         except ReferenceError as e:
             from .addon_common.common.debug import debugger
-            print(f'Caught ReferenceError while trying to unregister RetopoFlow')
+            print('Caught ReferenceError while trying to unregister SmartRetopo')
             debugger.print_exception()

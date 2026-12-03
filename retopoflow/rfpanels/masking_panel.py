@@ -66,7 +66,8 @@ def draw_masking_options(context, layout):
         row.operator('retopoflow.unpinverts', text='Unpin', icon='UNPINNED')
 
 def draw_masking_panel(context, layout):
-    header, panel = layout.panel(idname='tweak_panel_common', default_closed=False)
+    prefs = RF_Prefs.get_prefs(context)
+    header, panel = layout.panel(idname='tweak_panel_common', default_closed=not prefs.expand_masking)
     header.label(text="Masking")
     if panel:
         draw_masking_options(context, panel)

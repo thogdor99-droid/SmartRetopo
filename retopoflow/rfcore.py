@@ -48,7 +48,7 @@ from .rftool_polypen.polypen       import RFTool_PolyPen
 from .rftool_polystrips.polystrips import RFTool_PolyStrips
 from .rftool_strokes.strokes       import RFTool_Strokes
 from .rftool_contours.contours     import RFTool_Contours
-# from .rftool_patches.patches       import RFTool_Patches
+from .rftool_patches import patches  # Load the Patches operators without exposing the experimental tool.
 from .rftool_tweak.tweak           import RFTool_Tweak
 from .rftool_relax.relax           import RFTool_Relax
 
@@ -56,7 +56,7 @@ RFTools = { rft.bl_idname: rft for rft in RFTool_Base.get_all_RFTools() }
 # print(f'RFTools: {list(RFTools.keys())}')
 
 from .rfpanels import (
-    general_panel, help_panel, mesh_cleanup_panel, masking_panel, mirror_panel,
+    general_panel, mesh_cleanup_panel, masking_panel, mirror_panel,
     relax_algorithm_panel, tweaking_panel,
 
     tools_pie,  # MUST IMPORT THIS _AFTER_ THE RFTOOLS ABOVE TO MAINTAIN ORDER!
@@ -67,7 +67,7 @@ from . import preferences
 from .rfprops import rfprops_scene, rfprops_object
 
 # Operator files need to be imported here in order to be registered, even if they are not used in this file
-from .rfoperators import mesh_cleanup, apply_retopo_settings, mirror, pinning, reset_tool_settings, launch_browser
+from .rfoperators import mesh_cleanup, apply_retopo_settings, mirror, pinning, reset_tool_settings
 from .rfoperators.newtarget import RFCore_NewTarget_Cursor, RFCore_NewTarget_Active
 
 from ..addon_common.autosave.autosave import AutoSave
@@ -130,15 +130,13 @@ class RFCore:
         tweaking_panel.register()
         masking_panel.register()
         general_panel.register()
-        help_panel.register()
         mirror_panel.register()
         pinning.register()
         relax_algorithm_panel.register()
-        launch_browser.register()
         tools_pie.register()
 
         AutoSave.register()
-        AutoSave.exclude_modal_operator('RetopoFlow Core')
+        AutoSave.exclude_modal_operator('SmartRetopo Core')
         AutoSave.exclude_modal_operators(overlay_names)
 
         # wrap tool change function so we know when the artist switches tool
@@ -146,7 +144,6 @@ class RFCore:
         from ..addon_common.common.functools import wrap_function
         RFCore._unwrap_activate_tool = wrap_function(space_toolsystem_common.activate_by_id, fn_pre=RFCore.tool_changed)
 
-        bpy.types.VIEW3D_MT_mesh_add.append(RFCore.draw_menu_items)
         bpy.app.handlers.load_post.append(RFCore.handle_load_post)
 
         RFCore._is_registered = True
@@ -177,7 +174,6 @@ class RFCore:
         # Clean up bmesh cache.
         get_object_bmesh.cache.clear()
 
-        bpy.types.VIEW3D_MT_mesh_add.remove(RFCore.draw_menu_items)
         bpy.app.handlers.load_post.remove(RFCore.handle_load_post)
 
         # unwrap tool change function
@@ -196,26 +192,17 @@ class RFCore:
         tweaking_panel.unregister()
         masking_panel.unregister()
         general_panel.unregister()
-        help_panel.unregister()
         mirror_panel.unregister()
         relax_algorithm_panel.unregister()
         tools_pie.unregister()
         rfprops_scene.unregister()
         rfprops_object.unregister()
         pinning.unregister()
-        launch_browser.unregister()
         preferences.unregister()
         icons_module.unregister()
 
         free_shaders_and_batches()
         free_ui_draw_shaders_and_batches()
-
-    @staticmethod
-    def draw_menu_items(self, context):
-        if context.mode != 'OBJECT': return
-        self.layout.separator()
-        RFCore_NewTarget_Cursor.draw_menu_item(self, context)
-        RFCore_NewTarget_Active.draw_menu_item(self, context)
 
     @staticmethod
     def iter_spaces():
@@ -486,7 +473,7 @@ class RFCore:
                 # we will gracefully "handle" this by ignoring it
                 pass
             except Exception as e:
-                print(f'Caught unexpected Exception while trying to stop active RetopoFlow operators')
+                print(f'Caught unexpected Exception while trying to stop active SmartRetopo operators')
                 print(f'  {e}')
                 debugger.print_exception()
 
@@ -542,7 +529,7 @@ class RFCore:
 
     @staticmethod
     def is_top_modal(context):
-        op_name = 'RetopoFlow Core'
+        op_name = 'SmartRetopo Core'
         ops = context.window.modal_operators
         if not ops: return False
         if ops[0].name == op_name: return True
@@ -824,7 +811,7 @@ RFBrush_Base.InvalidationManager = InvalidationManager
 
 class RFCore_Operator(RFRegisterClass, bpy.types.Operator):
     bl_idname = "retopoflow.core"
-    bl_label = "RetopoFlow Core"
+    bl_label = "SmartRetopo Core"
     running_operators = 0
 
     @classmethod
@@ -889,12 +876,12 @@ class RFCore_Operator(RFRegisterClass, bpy.types.Operator):
             selectable = context.scene.tool_settings.use_snap_selectable
             message = (
                 f"No sources detected.\n"
-                f"Retopoflow tools need a visible object that is not being edited to snap the retopology mesh to."
+                f"SmartRetopo tools need a visible object that is not being edited to snap the retopology mesh to."
             )
             if selected: message = message + "\nOnly use selected objects as sources is ON"
             if selectable: message = message + "\nOnly use selectable objects as sources is ON"
             if selected or selectable: message = message + "\nYou can change the source settings in the General panel"
-            show_message(message=message, title="Retopoflow", icon="ERROR")
+            show_message(message=message, title="SmartRetopo", icon="ERROR")
             self.report({'ERROR'}, message)
 
         print(f'RFCore_Operator executing')

@@ -75,7 +75,7 @@ class RFOperator_Translate(RFOperator):
 
     use_native: bpy.props.EnumProperty(
         name='Use Native',
-        description="Use Blender's built-in translate rather than the custom Retopoflow translate",
+        description="Use Blender's built-in translate rather than the custom SmartRetopo translate",
         items=[
             ('TRUE', 'True', ''),
             ('FALSE', 'False', ''),

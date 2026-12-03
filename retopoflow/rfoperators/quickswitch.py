@@ -78,7 +78,7 @@ def quick_switch_tool(tool_name: str):
 
 class RFOperator_Relax_QuickSwitch(RFOperator):
     bl_idname      = f'retopoflow.quickswitch_to_relax'
-    bl_label       = f'Retopoflow: Quick switch to Relax'
+    bl_label       = f'SmartRetopo: Quick switch to Relax'
     bl_description = f'Quick switch to Relax'
     bl_space_type  = 'VIEW_3D'
     bl_space_type  = 'TOOLS'
@@ -110,7 +110,7 @@ class RFOperator_Relax_QuickSwitch(RFOperator):
 
 class RFOperator_Tweak_QuickSwitch(RFOperator):
     bl_idname      = f'retopoflow.quickswitch_to_tweak'
-    bl_label       = f'Retopoflow: Quick switch to Tweak'
+    bl_label       = f'SmartRetopo: Quick switch to Tweak'
     bl_description = f'Quick switch to Tweak'
     bl_space_type  = 'VIEW_3D'
     bl_space_type  = 'TOOLS'

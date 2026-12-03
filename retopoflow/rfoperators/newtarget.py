@@ -29,26 +29,15 @@ from ..common.operator import RFRegisterClass
 
 
 class RFCore_NewTarget_Cursor(RFRegisterClass, bpy.types.Operator):
-    """Create new target object+mesh at the 3D Cursor and start RetopoFlow"""
+    """Create new target object+mesh at the 3D Cursor and start SmartRetopo"""
     bl_idname = "retopoflow.newtarget_cursor"
-    bl_label = "RF: New target at Cursor"
-    bl_description = "A suite of retopology tools for Blender through a unified retopology mode.\nCreate new target mesh based on the cursor and start RetopoFlow"
+    bl_label = "SmartRetopo: Start at 3D Cursor"
+    bl_description = "A suite of retopology tools for Blender through a unified retopology mode.\nCreate new target mesh based on the cursor and start SmartRetopo"
     bl_space_type = "VIEW_3D"
     bl_region_type = "TOOLS"
     bl_options = {'REGISTER', 'UNDO', 'BLOCKING'}
 
-    rf_label = "Retopology at Cursor"
-    rf_icon = 'CURSOR'
-
     RFCore = None
-
-    @staticmethod
-    def draw_menu_item(self, context):
-        self.layout.operator(
-            RFCore_NewTarget_Cursor.bl_idname,
-            text=RFCore_NewTarget_Cursor.rf_label,
-            icon=RFCore_NewTarget_Cursor.rf_icon,
-        )
 
     @classmethod
     def poll(cls, context):
@@ -87,26 +76,15 @@ class RFCore_NewTarget_Cursor(RFRegisterClass, bpy.types.Operator):
 
 
 class RFCore_NewTarget_Active(RFRegisterClass, bpy.types.Operator):
-    """Create new target object+mesh at the 3D Cursor and start RetopoFlow"""
+    """Create new target object+mesh at the 3D Cursor and start SmartRetopo"""
     bl_idname = "retopoflow.newtarget_active"
-    bl_label = "RF: New target from Active"
-    bl_description = "A suite of retopology tools for Blender through a unified retopology mode.\nCreate new target mesh based on the cursor and start RetopoFlow"
+    bl_label = "SmartRetopo: Start from Active Object"
+    bl_description = "A suite of retopology tools for Blender through a unified retopology mode.\nCreate new target mesh based on the cursor and start SmartRetopo"
     bl_space_type = "VIEW_3D"
     bl_region_type = "TOOLS"
     bl_options = {'REGISTER', 'UNDO', 'BLOCKING'}
 
-    rf_label = "Retopology from Active"
-    rf_icon = 'PIVOT_ACTIVE' # 'MOD_MESHDEFORM'
-
     RFCore = None
-
-    @staticmethod
-    def draw_menu_item(self, context):
-        self.layout.operator(
-            RFCore_NewTarget_Active.bl_idname,
-            text=RFCore_NewTarget_Active.rf_label,
-            icon=RFCore_NewTarget_Active.rf_icon,
-        )
 
     @classmethod
     def poll(cls, context):
