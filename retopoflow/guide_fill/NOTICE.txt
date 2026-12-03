@@ -1,0 +1,1 @@
+Draw Guides and Smart Fill adapted from Retopo Plane 1.2.2 by Baoz (GPL-3.0-or-later).
