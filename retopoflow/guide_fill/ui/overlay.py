@@ -55,17 +55,27 @@ def hud(op):
     count = len(op.corners)
     status = (f"Click corner {count+1} of 4" if count < 4 else
               "Drag a corner   Shift + drag relaxes the grid")
-    if op.freehand:
+    title = "Draw Guides"
+    if op.boundary_strokes:
+        title = "Easy Patch"
+        sides = len(op.guides)
+        if op.drag == 'STROKE':
+            status = op.stroke_error or ("Return to the first corner" if sides == 3 else "Release to finish this side")
+        elif sides < 4:
+            status = f"Drag side {sides+1} of 4" + (" from the last corner" if sides else "")
+    elif op.freehand:
+        title = "Freehand Outline"
         if op.drag == 'STROKE':
             status = op.stroke_error or "Return to the start, then release"
         elif count == 4:
             status += "   R Redraw"
         else:
             status = "Hold Left Mouse and draw a closed outline with four turns"
-    title = "Freehand Outline" if op.freehand else "Draw Guides"
     lines = [f"{title}   {op.u} × {op.v}", status,
              "Shift + Middle Drag: Columns    Shift + Alt + Middle Drag: Rows",
              "Enter Confirm    Esc Cancel"]
+    if op.boundary_strokes:
+        lines.append("Right Click: Undo Side    R: Reset")
     if op.message:
         lines.append(op.message)
     for i, line in enumerate(reversed(lines)):

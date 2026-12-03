@@ -33,13 +33,20 @@ def draw_edit_tools(context, layout, has_target):
     draw_workspace_tools(layout, "Build Faces", BUILD_TOOLS, active_tool_id)
     surface = draw_workspace_tools(layout, "Draw on Surface", SURFACE_TOOLS, active_tool_id)
     surface.separator(factor=0.5)
-    buttons = surface.column(align=True)
-    buttons.scale_y = 1.2
-    buttons.operator('mesh.smartretopo_guides_draw_guides', text="Click Corners",
-                     icon_value=Icon.load('click_corners')).freehand = False
-    buttons.operator('mesh.smartretopo_guides_draw_guides', text="Freehand Outline",
-                     icon_value=Icon.load('freehand_outline')).freehand = True
-    buttons.operator('mesh.smartretopo_guides_smart_fill', text="Smart Fill", icon_value=Icon.load('smart_fill'))
+    guides = surface.column(align=True)
+    guides.label(text="Draw Guides")
+    guides.scale_y = 1.2
+    guides.operator('mesh.smartretopo_guides_draw_guides', text="Click Corners",
+                    icon_value=Icon.load('click_corners'))
+    guides.operator('mesh.smartretopo_guides_draw_guides', text="Freehand Outline",
+                    icon_value=Icon.load('freehand_outline')).freehand = True
+
+    surface.separator(factor=0.5)
+    patches = surface.row(align=True)
+    patches.scale_y = 1.2
+    patches.operator('mesh.smartretopo_guides_draw_guides', text="Easy Patch",
+                     icon_value=Icon.load('easy_patch')).boundary_strokes = True
+    patches.operator('mesh.smartretopo_guides_smart_fill', text="Smart Fill", icon_value=Icon.load('smart_fill'))
     settings = context.scene.smartretopo_guides
     if has_target:
         surface.prop(settings, 'fill_project')

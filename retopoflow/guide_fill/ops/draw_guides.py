@@ -38,6 +38,15 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
     bl_options = {'UNDO', 'BLOCKING'}
 
     freehand: BoolProperty(default=False, options={'HIDDEN', 'SKIP_SAVE'})
+    boundary_strokes: BoolProperty(default=False, options={'HIDDEN', 'SKIP_SAVE'})
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.boundary_strokes:
+            return "Draw four connected boundary strokes and preview a quad patch"
+        if properties.freehand:
+            return "Draw a continuous four-corner outline for a quad patch"
+        return cls.bl_description
 
     @classmethod
     def poll(cls, context):
@@ -211,12 +220,73 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
             self.stroke.append((xy, hit))
         self.stroke_dirty = True
 
+    def corner_screen(self, index):
+        return location_3d_to_region_2d(self.region, self.view, self.corners[index].position)
+
+    def start_boundary(self, mouse):
+        if self.corners:
+            end = self.corner_screen(-1)
+            if end is None or (mouse-end).length > max(20, self.settings.grab_radius):
+                self.message = "Start the next side at the end of the last side"
+                return
+            mouse = end
+        self.start_stroke(mouse)
+
+    def start_stroke(self, mouse):
+        self.drag = 'STROKE'
+        self.stroke_error = self.message = ""
+        self.sample_stroke(mouse)
+
+    def accept_boundary(self):
+        count = len(self.drawn_guides)
+        if len(self.stroke) < 2 or (self.stroke[-1][0]-self.stroke[0][0]).length < 10:
+            raise ValueError("Draw a longer side")
+        if count == 3:
+            start = self.corner_screen(0)
+            if start is None or (self.stroke[-1][0]-start).length > max(20, self.settings.grab_radius):
+                raise ValueError("Finish the fourth side at the first corner to close the patch")
+            self.sample_stroke(start, final=True)
+            if self.stroke_error:
+                raise ValueError(self.stroke_error)
+
+        start = self.corners[-1] if self.corners else self.snapped_corner(*self.stroke[0])
+        end = self.corners[0] if count == 3 else self.snapped_corner(*self.stroke[-1])
+        side = [start.position, *(hit[0] for _, hit in self.stroke[1:-1]), end.position]
+        if count == 3:
+            coords = [location_3d_to_region_2d(self.region, self.view, p)
+                      for guide in (*self.guides, side) for p in guide[:-1]]
+            if all(xy is not None for xy in coords):
+                patch.validate_outline(patch.resample(coords + coords[:1], 128)[:-1])
+
+        if not self.corners:
+            self.corners.append(start)
+        if count < 3:
+            self.corners.append(end)
+        self.drawn_guides.append(side)
+        self.guides.append(side)
+        self.dirty = True
+
+    def undo_boundary(self):
+        if self.drawn_guides:
+            closed = len(self.drawn_guides) == 4
+            self.drawn_guides.pop()
+            self.guides.pop()
+            if not self.drawn_guides:
+                self.corners.clear()
+            elif not closed:
+                self.corners.pop()
+        self.message = ""
+        self.dirty = True
+
     def finish_stroke(self, mouse, inside):
         if inside:
             self.sample_stroke(mouse, final=True)
         try:
             if self.stroke_error or not inside:
                 raise ValueError(self.stroke_error or "Finish the stroke inside the viewport")
+            if self.boundary_strokes:
+                self.accept_boundary()
+                return
             if len(self.stroke) < 2 or (self.stroke[-1][0]-self.stroke[0][0]).length > 20:
                 raise ValueError("Return to the starting point to close the outline")
             self.sample_stroke(self.stroke[0][0], final=True)
@@ -312,7 +382,7 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
         if self.dirty or old[:5] != self.preferences[:5]:
             self.dirty = False
             self.points, self.faces = [], []
-            if len(self.corners) == 4:
+            if len(self.guides) == 4:
                 self.message = ""
                 try:
                     self.make_grid()
@@ -348,7 +418,7 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
         if self.timer is None:
             return {'CANCELLED'}
         if self.invalidated:
-            self.report({'WARNING'}, "Target or retopo mesh changed. Start Draw Guides again.")
+            self.report({'WARNING'}, "Target or retopo mesh changed. Start the tool again.")
             self.cleanup()
             return {'CANCELLED'}
         if (context.scene != self.scene or context.mode != 'EDIT_MESH' or self.area.type != 'VIEW_3D'
@@ -393,17 +463,16 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
         elif key == 'MOUSEMOVE' and self.drag is not None and inside:
             self.pending = self.drag, mouse
         elif key == 'LEFTMOUSE' and event.value == 'PRESS' and inside:
-            if event.shift and self.faces:
+            if self.boundary_strokes and len(self.guides) < 4:
+                self.start_boundary(mouse)
+            elif event.shift and self.faces:
                 self.drag = 'RELAX'
             else:
                 self.drag = self.pick(mouse, ((i, c.position) for i,c in enumerate(self.corners)),
                                       self.settings.grab_radius)
                 if self.drag is None:
-                    if self.freehand:
-                        self.drag = 'STROKE'
-                        self.stroke_error = ""
-                        self.message = ""
-                        self.sample_stroke(mouse)
+                    if self.freehand and not self.boundary_strokes:
+                        self.start_stroke(mouse)
                     elif len(self.corners) < 4:
                         self.place(mouse, len(self.corners))
             self.area.tag_redraw()
@@ -420,7 +489,9 @@ class SMARTRETOPO_OT_draw_guides(bpy.types.Operator):
                     self.settings.columns, self.settings.rows = self.u, self.v
                     self.cleanup()
                     return {'FINISHED'}
-            elif key == 'R' and self.freehand:
+            elif key in {'RIGHTMOUSE', 'BACK_SPACE'} and self.boundary_strokes:
+                self.undo_boundary()
+            elif key == 'R' and (self.freehand or self.boundary_strokes):
                 self.corners.clear()
                 self.guides.clear()
                 self.drawn_guides.clear()

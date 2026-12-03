@@ -53,19 +53,24 @@ def resample(points, divisions):
     return sampled + [points[-1]]
 
 
-def stroke_corners(outline):
-    """Find four ordered corner samples using turns at a fixed screen-space scale."""
+def validate_outline(loop):
     from mathutils.geometry import intersect_line_line_2d
 
-    if len(outline) < 12:
-        raise ValueError("Draw a larger outline with four clear turns")
-    size = 128
-    loop = resample(outline + [outline[0]], size)[:-1]
+    size = len(loop)
     edges = list(zip(loop, loop[1:] + loop[:1]))
     for i, (a, b) in enumerate(edges):
         for c, d in edges[i+2:size-1 if i == 0 else size]:
             if intersect_line_line_2d(a, b, c, d) is not None:
                 raise ValueError("The outline crosses itself. Draw a simple loop.")
+
+
+def stroke_corners(outline):
+    """Find four ordered corner samples using turns at a fixed screen-space scale."""
+    if len(outline) < 12:
+        raise ValueError("Draw a larger outline with four clear turns")
+    size = 128
+    loop = resample(outline + [outline[0]], size)[:-1]
+    validate_outline(loop)
     chord = 3
     turns = [
         (p-loop[(i-chord) % size]).angle(loop[(i+chord) % size]-p, 0.0)
