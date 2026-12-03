@@ -7,12 +7,22 @@ from ..guide_fill.props import target_field
 from .mirror_panel import draw_mirror_popover
 
 
-TOOL_GROUPS = (
-    ("Build Faces", (("polypen", "PolyPen"), ("polystrips", "PolyStrips"))),
-    ("Draw on Surface", (("strokes", "Strokes"), ("contours", "Contours"))),
-    ("Refine Mesh", (("tweak", "Tweak"), ("relax", "Relax"))),
-)
-TOOLS = {'retopoflow.' + name: (name, label) for _, tools in TOOL_GROUPS for name, label in tools}
+BUILD_TOOLS = (("polypen", "PolyPen"), ("polystrips", "PolyStrips"))
+SURFACE_TOOLS = (("strokes", "Strokes"), ("contours", "Contours"))
+REFINE_TOOLS = (("tweak", "Tweak"), ("relax", "Relax"))
+TOOLS = {'retopoflow.' + name: (name, label) for name, label in (*BUILD_TOOLS, *SURFACE_TOOLS, *REFINE_TOOLS)}
+
+
+def draw_workspace_tools(layout, title, tools, active_tool_id):
+    group = layout.box()
+    group.label(text=title)
+    row = group.row(align=True)
+    row.scale_y = 1.2
+    for name, label in tools:
+        tool_id = 'retopoflow.' + name
+        row.operator('wm.tool_set_by_id', text=label, icon_value=Icon.load(name),
+                     depress=tool_id == active_tool_id).name = tool_id
+    return group
 
 
 def draw_edit_tools(context, layout, has_target):
@@ -20,28 +30,20 @@ def draw_edit_tools(context, layout, has_target):
 
     tool = context.workspace.tools.from_space_view3d_mode('EDIT_MESH')
     active_tool_id = tool.idname if tool else None
-    for title, tools in TOOL_GROUPS:
-        group = layout.box()
-        group.label(text=title)
-        row = group.row(align=True)
-        row.scale_y = 1.2
-        for name, label in tools:
-            tool_id = 'retopoflow.' + name
-            row.operator('wm.tool_set_by_id', text=label, icon_value=Icon.load(name),
-                         depress=tool_id == active_tool_id).name = tool_id
-
-    guides = layout.box()
-    guides.label(text="Draw Guides & Smart Fill")
-    buttons = guides.column(align=True)
+    draw_workspace_tools(layout, "Build Faces", BUILD_TOOLS, active_tool_id)
+    surface = draw_workspace_tools(layout, "Draw on Surface", SURFACE_TOOLS, active_tool_id)
+    surface.separator(factor=0.5)
+    buttons = surface.column(align=True)
     buttons.scale_y = 1.2
     buttons.operator('mesh.smartretopo_guides_draw_guides', text="Click Corners",
-                     icon='MESH_GRID').freehand = False
+                     icon_value=Icon.load('click_corners')).freehand = False
     buttons.operator('mesh.smartretopo_guides_draw_guides', text="Freehand Outline",
-                     icon='GREASEPENCIL').freehand = True
-    buttons.operator('mesh.smartretopo_guides_smart_fill', text="Smart Fill", icon='FACESEL')
+                     icon_value=Icon.load('freehand_outline')).freehand = True
+    buttons.operator('mesh.smartretopo_guides_smart_fill', text="Smart Fill", icon_value=Icon.load('smart_fill'))
     settings = context.scene.smartretopo_guides
     if has_target:
-        guides.prop(settings, 'fill_project')
+        surface.prop(settings, 'fill_project')
+    draw_workspace_tools(layout, "Refine Mesh", REFINE_TOOLS, active_tool_id)
 
     if active_tool_id in TOOLS:
         name, label = TOOLS[active_tool_id]

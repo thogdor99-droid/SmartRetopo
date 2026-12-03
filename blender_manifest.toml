@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "smartretopo"
-version = "4.2.3"
+version = "4.2.4"
 name = "SmartRetopo"
 tagline = "A unified suite of retopology tools for Blender"
 maintainer = "Baoz"

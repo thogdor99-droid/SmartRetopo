@@ -1,8 +1,8 @@
-# SmartRetopo 4.2.3
+# SmartRetopo 4.2.4
 
 SmartRetopo is a Blender 5.x retopology add-on with an English viewport sidebar, Draw Guides, Smart Fill, and same-session uninstall.
 
-The Blender extension is packaged as `releases/SmartRetopo-4.2.3.zip`.
+The Blender extension is packaged as `releases/SmartRetopo-4.2.4.zip`.
 
 ## License and attribution
 
